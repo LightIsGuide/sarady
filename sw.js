@@ -1,6 +1,6 @@
 // Hra funguje aj bez internetu: súbory sa uložia pri prvom otvorení.
 // Zo siete sa berie vždy čerstvá verzia, uložená kópia slúži len ako záloha.
-const CACHE = "sarady-2";
+const CACHE = "sarady-3";
 const FILES = ["./", "index.html", "words.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {

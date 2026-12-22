@@ -1,7 +1,7 @@
 // Slovník hry. Slová sú oddelené čiarkami; hra si z nich skladá zásobu podľa bodov:
 //   3 body: L3 (jedno ľahké slovo)
-//   4 body: L4 a L4_OPIS (stredne ťažké, najviac dve slová) + kombinácie PRÍDAVNÉ MENO + POSTAVA
-//   5 bodov: L5 a L5_ABS (ťažké, najviac štyri slová) + kombinácie POSTAVA + SITUÁCIA
+//   4 body: L4 a L4_OPIS (stredne ťažké, najviac dve slová)
+//   5 bodov: L5 a L5_ABS (ťažké, najviac štyri slová)
 // L4_OPIS sa používa len pri opise, L5_ABS pri opise a kreslení (na pantomímu sú príliš abstraktné).
 const list = s => [...new Set(s.split(",").map(w => w.trim()).filter(Boolean))];
 
@@ -127,37 +127,4 @@ nesmrteľnosť, znovuzrodenie, zázrak, proroctvo, zjavenie, osvietenie, pokuše
 kríza stredného veku, syndróm vyhorenia, jarná únava, cestovná horúčka, tréma pred vystúpením, strach z výšok, strach z lietania, závislosť od mobilu, pocit viny, výčitky svedomia
 `);
 
-// Postavy podľa rodu, aby sa prídavné meno dalo správne vyskloňovať.
-const WHO = {
-  m: list(`hasič, policajt, kuchár, čašník, pekár, zubár, pilot, poštár, murár, maliar, rybár, vojak, kráľ, princ, rytier, pirát, kúzelník, klaun, spevák, herec,
-    futbalista, hokejista, lyžiar, boxer, zlodej, kovboj, námorník, kozmonaut, upír, duch, drak, obor, trpaslík, robot, mimozemšťan, dedko, učiteľ, lekár, šofér, taxikár,
-    záhradník, farmár, poľovník, detektív, kominár, dirigent, fotograf, bubeník, gitarista, tanečník, plavčík, horolezec, potápač, tréner, rozhodca, turista, sused, ženích, Mikuláš, snehuliak,
-    strašiak, medveď, lev, tiger, slon, pes, kocúr, kôň, zajac, vlk, had, krokodíl, tučniak, papagáj, kohút, somár, býk, ježko, klokan, delfín,
-    žralok, pavúk, komár, slimák, bocian, netopier, dinosaurus, kapor`),
-  f: list(`babka, mama, učiteľka, sestrička, kuchárka, čašníčka, predavačka, kaderníčka, speváčka, herečka, tanečnica, baletka, princezná, kráľovná, čarodejnica, víla, nevesta, suseda, letuška, upratovačka,
-    veštica, mačka, krava, koza, ovca, sliepka, kačka, hus, myš, žaba, ryba, opica, žirafa, líška, veverička, korytnačka, veľryba, sova, včela, mucha,
-    zebra, ťava, panda, gorila, múmia, bábika, turistka, lekárka, policajtka, pilotka, plavkyňa, lyžiarka, tenistka`),
-  n: list(`dieťa, bábätko, šteňa, mačiatko, kura, prasa, teľa, jahňa, strašidlo, dievča, kuriatko, káčatko, žriebä, kozliatko, levíča, medvieďa, slonča`)
-};
-
-// Prídavné mená v mužskom rode; ženský a stredný rod si hra odvodí z koncovky.
-const ADJ = list(`ospalý, nahnevaný, zamilovaný, hladný, unavený, vystrašený, lenivý, smutný, veselý, nervózny, zvedavý, hanblivý, hrdý, nemotorný, obrovský, maličký, starý, neviditeľný, zmrznutý, mokrý,
-  chorý, šťastný, zúfalý, ukričaný, tichý, rýchly, pomalý, bláznivý, namyslený, urazený, prekvapený, znudený, opálený, špinavý, bosý, tučný, chudý, silný, slabý, múdry,
-  lakomý, žiarlivý, roztržitý, zábudlivý, pažravý, smädný, prechladnutý, zranený, stratený, zakliaty, lietajúci, tancujúci, spievajúci, plačúci, chrápajúci, krívajúci, utekajúci, skákajúci, kýchajúci, zívajúci,
-  bojazlivý, odvážny, nešikovný, popletený, začarovaný, plešatý, fúzatý, bezzubý, elegantný, bohatý, chudobný, vysmiaty, uplakaný, rozospatý, uponáhľaný, zamyslený, zasnený, rozčúlený, vydesený, šteklivý`);
-
-// Situácie, ktoré sa pripájajú za postavu (napr. „hasič na lyžiach“). Spolu najviac štyri slová.
-const WHERE = list(`na bicykli, na lyžiach, na korčuliach, na kolobežke, na koni, na ťave, na motorke, na trampolíne, na hojdačke, na šmykľavke, na pláži, na dovolenke, na svadbe, na diskotéke, na koncerte, na rybačke, na lane, na ľade, na Mesiaci, na streche,
-  na strome, na rebríku, na horskej dráhe, na prvom rande, na pódiu, na nákupoch, na pošte, na úteku, na diéte, v daždi, v snehu, v hmle, v búrke, v posilňovni, v saune, v zoo, v kine, v zápche, vo výťahu, v lietadle,
-  v ponorke, v stane, vo vani, v posteli, v kuchyni, v knižnici, v múzeu, v cirkuse, v nemocnici, v škole, v lese, v jaskyni, na púšti, v džungli, vo vesmíre, v balóne, v autobuse, v rade, v pyžame, v plavkách,
-  v obleku, v kroji, v skafandri, v maske, u zubára, u kaderníka, pod vodou, pod sprchou, pod stolom, pod dáždnikom, bez okuliarov, bez topánok, bez peňazí, bez signálu, s horúčkou, s nádchou, s kufrom, s dáždnikom, s gitarou, s vysávačom,
-  s metlou, s balónom, s kočíkom, so psom, s boľavým zubom, po maratóne, po výplate, pred zrkadlom, pred kamerou, za volantom`);
-
-// Rod prídavného mena podľa koncovky: -ý/-á/-é, -y/-a/-e, -i/-a/-e.
-const ENDINGS = {"ý":{f:"á",n:"é"}, "y":{f:"a",n:"e"}, "i":{f:"a",n:"e"}};
-function adjFor(adj, g){
-  if(g === "m") return adj;
-  return adj.slice(0,-1) + ENDINGS[adj.slice(-1)][g];
-}
-
-const WORDBANK = {L3, L4, L4_OPIS, L5, L5_ABS, WHO, ADJ, WHERE, adjFor};
+const WORDBANK = {L3, L4, L4_OPIS, L5, L5_ABS};

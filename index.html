@@ -221,8 +221,7 @@ function rand(a){ return a[Math.floor(Math.random()*a.length)]; }
 /* ---------- slovník (words.js) ---------- */
 const B = WORDBANK, one = w => !w.includes(" ");
 const split = a => ({one:a.filter(one), more:a.filter(w => !one(w))});
-const WHO_ALL = ["m","f","n"].flatMap(g => B.WHO[g].map(w => ({w, g})));
-// ručne vybrané slová podľa bodov a aktivity
+// slová podľa bodov a aktivity
 function hand(act, lvl){
   if(lvl === 3) return B.L3;
   if(lvl === 4) return act === "opis" ? B.L4.concat(B.L4_OPIS) : B.L4;
@@ -230,24 +229,20 @@ function hand(act, lvl){
 }
 const HAND = {};
 for(const a of ["kres","opis","panto"]) for(const l of [3,4,5]) HAND[a+l] = split(hand(a,l));
-function candidate(act, lvl){
-  const h = HAND[act+lvl], r = Math.random();
-  if(lvl === 3) return rand(h.one);
-  if(lvl === 4){            // najčastejšie jedno slovo, inak dvojslovné spojenie
-    if(r < .60) return rand(h.one);
-    if(r < .75) return rand(h.more);
-    const p = rand(WHO_ALL); return B.adjFor(rand(B.ADJ), p.g) + " " + p.w;
-  }
-  if(r < .65) return rand(h.one);   // 5 bodov: väčšinou jedno zložité slovo
-  if(r < .85) return rand(h.more);
-  return rand(WHO_ALL).w + " " + rand(B.WHERE);
+// Vyberie slovo, ktoré ešte nikto nevidel. Keď sa zoznam minie, jeho slová sa uvoľnia a ide sa odznova.
+function fresh(listOfWords){
+  let pool = listOfWords.filter(w => !S.used.includes(w));
+  if(!pool.length){ const all = new Set(listOfWords); S.used = S.used.filter(u => !all.has(u)); pool = listOfWords; }
+  return rand(pool);
 }
 function drawWord(act, lvl){
-  let w = candidate(act, lvl);
-  for(let i = 0; i < 30 && S.used.includes(w); i++) w = candidate(act, lvl);
-  S.used.push(w); if(S.used.length > 1500) S.used = S.used.slice(-1000);
-  return w;
+  const h = HAND[act+lvl];
+  if(lvl === 3 || !h.more.length) return fresh(h.one);
+  // 4 a 5 bodov: väčšinou jedno slovo, občas viacslovné spojenie
+  return fresh(Math.random() < (lvl === 4 ? .8 : .7) ? h.one : h.more);
 }
+// Za použité sa ráta len slovo, ktoré hráč naozaj videl; pamätá sa aj medzi hrami.
+function seen(w){ if(!S.used.includes(w)) S.used.push(w); }
 function newTurn(){
   // kolo pre všetkých padne náhodne, nikdy dvakrát po sebe
   S.act = rand(["kres","opis","panto"]);   // každé kolo nezávisle, 1/3 pre každú disciplínu
@@ -441,7 +436,7 @@ function finish(idx){
 const ACTIONS = {
   add(){ if(S.teams.length < MAX_TEAMS) S.teams.push({name:"Tím " + (S.teams.length+1), score:0}); },
   rm(v){ if(S.teams.length > 2) S.teams.splice(+v,1); },
-  start(){ initAudio(); S.teams.forEach(t => t.score = 0); S.cur = 0; S.used = []; S.bag = []; S.last = ""; S.open = true; S.winner = null; newTurn(); },
+  start(){ initAudio(); S.teams.forEach(t => t.score = 0); S.cur = 0; S.bag = []; S.last = ""; S.open = true; S.winner = null; newTurn(); },
   show(){ if(spin) return true; S.screen = "pick"; },
   reroll(){
     // hráč nechce túto aktivitu: vylosuje sa jedna zo zvyšných dvoch, každá s polovičnou šancou
@@ -452,7 +447,7 @@ const ACTIONS = {
   },
   choose(v){
     if(S.chosen !== null) return true;
-    S.chosen = +v; wordShown = true; strokes = [];
+    S.chosen = +v; wordShown = true; strokes = []; seen(S.options[S.chosen].w);
     // otočenie karty prebehne na existujúcich prvkoch, aby bolo vidno animáciu
     app.querySelectorAll(".card").forEach((c,i) => {
       if(i === S.chosen){ c.querySelector(".front").textContent = S.options[i].w; c.classList.add("flipped"); }
@@ -467,7 +462,7 @@ const ACTIONS = {
   swap(){
     // iné slovo za rovnaký počet bodov, bez obmedzenia
     if(S.chosen === null) return true;
-    const o = S.options[S.chosen]; o.w = drawWord(S.act, o.p);
+    const o = S.options[S.chosen]; o.w = drawWord(S.act, o.p); seen(o.w);
   },
   go(){
     initAudio();
