@@ -498,12 +498,32 @@ function start(data){
       if(old && Array.isArray(old.names)) S.teams = old.names.slice(0, old.n || 2).map(n => ({name:n, score:0})); }catch(e){}
   }
   if(S.screen === "play" && (S.chosen === null || !S.endAt)) S.screen = "pick";
+  // rozohrané kolo zo staršej verzie môže držať slová, ktoré už v slovníku nie sú: rozdajú sa nové karty
+  if(S.options.length && S.options.some(o => !hand(S.act, o.p).includes(o.w))){
+    S.options = [3,4,5].map(p => ({p, w:drawWord(S.act,p)})); S.chosen = null; S.endAt = null;
+    if(S.screen === "play" || S.screen === "pick") S.screen = "ready";
+  }
   if(S.screen === "win" && S.winner === null) S.screen = "setup";
   spin = false;
   render();
 }
 // offline režim pre appku pridanú na plochu; kde to prehliadač nedovolí, hra beží ďalej bez neho
 if("serviceWorker" in navigator && location.protocol === "https:"){ try{ navigator.serviceWorker.register("sw.js").catch(() => {}); }catch(e){} }
+// Appka na ploche ostáva dlho otvorená v pozadí. Pri každom návrate sa pozrie, či nie je novšia verzia,
+// a ak áno, načíta sa nanovo (rozohraná hra je uložená, takže sa nič nestratí). Počas bežiaceho času sa nenačítava.
+const BUILD = "5";
+function checkUpdate(){
+  if(location.protocol !== "https:" || window.top !== window || S.screen === "play") return;
+  fetch("version.json?t=" + Date.now(), {cache: "no-store"}).then(r => r.json()).then(v => {
+    let tried = null; try{ tried = sessionStorage.getItem("sarady-reload"); }catch(e){}
+    if(v && v.build && v.build !== BUILD && tried !== v.build){
+      try{ sessionStorage.setItem("sarady-reload", v.build); }catch(e){}
+      location.reload();
+    }
+  }).catch(() => {});
+}
+document.addEventListener("visibilitychange", () => { if(!document.hidden) checkUpdate(); });
+addEventListener("pageshow", checkUpdate);
 const hot = window.claude && window.claude.hot;
 if(hot && hot.snapshot) hot.snapshot(() => S);
 if(hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});

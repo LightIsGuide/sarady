@@ -1,6 +1,6 @@
 // Hra funguje aj bez internetu: súbory sa uložia pri prvom otvorení.
 // Zo siete sa berie vždy čerstvá verzia, uložená kópia slúži len ako záloha.
-const CACHE = "sarady-3";
+const CACHE = "sarady-4";
 const FILES = ["./", "index.html", "words.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -11,8 +11,10 @@ self.addEventListener("activate", e => {
 });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
+  // vlastné súbory hry sa pýtajú zo siete bez vyrovnávacej pamäte prehliadača, aby po úprave neostala stará verzia
+  const own = new URL(e.request.url).origin === self.location.origin;
   e.respondWith(
-    fetch(e.request).then(res => {
+    (own ? fetch(e.request.url, {cache: "no-store"}) : fetch(e.request)).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
       return res;
