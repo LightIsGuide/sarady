@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Šarády do 40</title>
+<meta name="claude:search" content="Slovenská párty hra šarády pre dva až šesť tímov na jednom telefóne. Losovanie určí kreslenie, opis alebo pantomímu a občas kolo pre všetkých, v ktorom hádajú všetky tímy. Hráč si vyberie zakrytú kartu za 3, 4 alebo 5 bodov, karta sa otočí a ukáže slovo, potom beží 60 sekúnd. Vyhráva tím, ktorý prvý nazbiera 40 bodov. Tmavofialová obrazovka s farebnými kartami ako nálepky, kruhovou časomierou a plátnom na kreslenie prstom. Podobné hrám typu Activity a charades.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Šarády">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#221740">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Onest:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Balíček kariet na nočnom stole: hrubé obrysy a tvrdé tiene ako nálepky, tri farby = tri disciplíny,
+   ružová = kolo pre všetkých. Hlavný moment je otočenie vybranej karty. */
+:root{
+  color-scheme: dark;
+  --bg:#221740;
+  --deep:#120b26;
+  --surface:#2f2257;
+  --line:#4a3a7a;
+  --paper:#fff5dc;
+  --ink:#1a1230;
+  --text:#fbf3e4;
+  --muted:#b5a9d6;
+  --kres:#ffc83d;
+  --opis:#ff7362;
+  --panto:#3ddbb4;
+  --all:#ff66ad;
+  --a:var(--kres);
+  --display:"Baloo 2","Arial Rounded MT Bold","Trebuchet MS",sans-serif;
+  --body:"Onest","Avenir Next","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  background:
+    radial-gradient(60% 40% at 100% 0%, rgba(255,102,173,.16), transparent 70%),
+    radial-gradient(55% 38% at 0% 100%, rgba(61,219,180,.13), transparent 70%),
+    radial-gradient(rgba(255,255,255,.055) 1.2px, transparent 1.4px) 0 0/22px 22px,
+    var(--bg);
+  color:var(--text);font-family:var(--body);font-size:17px;line-height:1.4;
+  overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+#app{
+  height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:16px;
+  padding:calc(16px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+  overflow-y:auto;overflow-x:hidden;
+}
+h1,h2,.display{font-family:var(--display);font-weight:800;line-height:1;margin:0;text-wrap:balance}
+h1{font-size:64px}
+h2{font-size:36px}
+p{margin:0}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+main>*{flex-shrink:0}
+[hidden]{display:none!important}
+.grow{flex:1 1 auto;min-height:0}
+.reel svg,.stage svg{flex:none}
+.stack{display:flex;flex-direction:column;gap:12px}
+
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.btn{
+  display:block;width:100%;padding:17px 14px;border-radius:18px;font-family:var(--display);font-weight:800;font-size:24px;line-height:1.1;
+  background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:0 6px 0 var(--deep);
+  transition:transform .08s, box-shadow .08s;
+}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--deep)}
+.btn[disabled]{opacity:.45}
+.btn.a{background:var(--a)}
+.btn.yes{background:var(--panto)}
+.btn.no{background:var(--opis)}
+.btn.sm{font-size:19px;padding:14px 10px}
+.link{color:var(--muted);font-size:15px;font-weight:600;padding:8px 4px;text-decoration:underline;text-underline-offset:3px;align-self:center}
+
+/* úvod */
+.hero{display:flex;flex-direction:column;gap:14px;padding-top:6px}
+.fan{display:flex;height:112px;padding-left:6px}
+.fan span{
+  width:78px;height:106px;border-radius:14px;border:3px solid var(--ink);box-shadow:0 5px 0 var(--deep);
+  display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:54px;color:var(--ink);margin-right:-18px;
+  transform-origin:50% 120%;animation:fan .7s cubic-bezier(.2,1.3,.4,1) both;
+}
+.fan span:nth-child(1){background:var(--kres);--r:-12deg}
+.fan span:nth-child(2){background:var(--opis);--r:0deg;animation-delay:.06s}
+.fan span:nth-child(3){background:var(--panto);--r:12deg;animation-delay:.12s}
+.fan span{transform:rotate(var(--r))}
+@keyframes fan{from{transform:rotate(0)}to{transform:rotate(var(--r))}}
+.hero h1 em{font-style:normal;color:var(--kres)}
+.field{display:flex;align-items:center;gap:10px;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:4px 6px 4px 14px}
+.dot{width:16px;height:16px;border-radius:50%;flex:none;border:2px solid var(--ink)}
+.field input{flex:1;min-width:0;background:none;border:0;color:var(--text);font:600 18px var(--body);padding:11px 0;-webkit-user-select:text;user-select:text}
+.field .rm{width:40px;height:40px;border-radius:12px;color:var(--muted);font-size:24px;line-height:1}
+.add{border:2px dashed var(--line);border-radius:16px;padding:13px;font-weight:700;color:var(--text);width:100%}
+.add b{font-family:var(--display);font-weight:800;font-size:22px;color:var(--kres);margin-right:6px}
+
+/* skóre: dráha do 40 so značkami po desiatich */
+.board{display:flex;flex-direction:column;gap:9px;background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:14px}
+.lane{display:grid;grid-template-columns:minmax(0,34%) 1fr 30px;gap:10px;align-items:center}
+.lane .name{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane .pts{font-family:var(--display);font-weight:800;font-size:22px;text-align:right;font-variant-numeric:tabular-nums}
+.track{height:14px;border-radius:99px;position:relative;
+  background:linear-gradient(90deg,transparent calc(25% - 1px),var(--line) 0 calc(25% + 1px),transparent 0 calc(50% - 1px),var(--line) 0 calc(50% + 1px),transparent 0 calc(75% - 1px),var(--line) 0 calc(75% + 1px),transparent 0),var(--deep)}
+.track i{display:block;height:100%;border-radius:99px;min-width:14px;position:relative;transition:width .6s cubic-bezier(.3,1.4,.5,1)}
+.track i::after{content:"";position:absolute;right:-4px;top:-4px;width:22px;height:22px;border-radius:50%;background:inherit;border:3px solid var(--ink)}
+.lane:not(.on){opacity:.7}
+.lane.on .name{color:var(--paper)}
+.lane.on .name::before{content:"▸ ";color:var(--kres)}
+
+/* losovanie */
+.note{background:var(--deep);border-radius:14px;padding:11px 14px;font-weight:600;font-size:15px}
+.reel{position:relative;border-radius:24px;padding:20px 20px 22px;color:var(--ink);background:var(--a);border:3px solid var(--ink);box-shadow:0 7px 0 var(--deep);
+  display:flex;flex-direction:column;gap:8px;min-height:190px}
+.reel svg{width:50px;height:50px}
+.reel .display{font-size:46px}
+.reel p{font-weight:600}
+.sticker{position:absolute;right:-8px;top:-14px;background:var(--all);color:var(--ink);border:3px solid var(--ink);border-radius:12px;
+  font-family:var(--display);font-weight:800;font-size:18px;padding:7px 12px;transform:rotate(6deg);box-shadow:0 4px 0 var(--deep);animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+.sticker.solo{background:var(--paper)}
+@keyframes pop{from{transform:rotate(-14deg) scale(.2)}to{transform:rotate(6deg) scale(1)}}
+.who{display:flex;align-items:center;gap:10px}
+.who .dot{width:22px;height:22px}
+
+/* karty */
+.cards{display:flex;flex-direction:column;gap:14px;perspective:900px}
+.card{display:block;width:100%;height:104px;padding:0;transition:opacity .4s, transform .4s}
+.card:nth-child(1){transform:rotate(-1.2deg)}
+.card:nth-child(2){transform:rotate(.8deg)}
+.card:nth-child(3){transform:rotate(-.6deg)}
+.card .inner{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.3,1.3,.5,1)}
+.card.flipped .inner{transform:rotateX(180deg)}
+.card.flipped{transform:none}
+.card.dim{opacity:.28;transform:scale(.94)}
+.face{position:absolute;inset:0;border-radius:20px;border:3px solid var(--ink);box-shadow:0 6px 0 var(--deep);color:var(--ink);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;gap:16px;padding:0 18px}
+.back{background:repeating-linear-gradient(135deg,rgba(26,18,48,.09) 0 10px,transparent 10px 20px),var(--a)}
+.back .num{font-family:var(--display);font-weight:800;font-size:74px;line-height:1;width:52px;text-align:center}
+.back .lab{display:flex;flex-direction:column;gap:6px;text-align:left}
+.back .lab b{font-family:var(--display);font-weight:800;font-size:24px;line-height:1}
+.pips{display:flex;gap:5px}
+.pips i{width:13px;height:13px;border-radius:50%;border:2.5px solid var(--ink)}
+.pips i.f{background:var(--ink)}
+.back .q{margin-left:auto;font-family:var(--display);font-weight:800;font-size:44px;opacity:.35}
+.front{background:var(--paper);transform:rotateX(180deg);justify-content:center;text-align:center;font-family:var(--display);font-weight:800;font-size:30px;line-height:1.05;overflow-wrap:anywhere}
+
+/* hra */
+.top{display:flex;align-items:center;gap:14px}
+.ring{position:relative;width:86px;height:86px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.ring .bgc{stroke:var(--deep)}
+.ring .fg{stroke:var(--a);stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:32px;font-variant-numeric:tabular-nums}
+.ring.low .fg{stroke:var(--opis)}
+.ring.low b{color:var(--opis)}
+.top h2{font-size:28px;overflow-wrap:anywhere}
+.secret{
+  width:100%;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:18px;padding:14px;text-align:center;
+  font-family:var(--display);font-weight:800;font-size:30px;line-height:1.08;overflow-wrap:anywhere;min-height:70px;box-shadow:0 5px 0 var(--deep);
+}
+.secret.hidden{background:var(--surface);color:var(--muted);font:600 16px var(--body);border-color:var(--line);border-style:dashed;box-shadow:none}
+.canvasWrap{position:relative;flex:1 1 auto;min-height:220px;border-radius:20px;background:var(--paper);border:3px solid var(--ink);overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.wipe{position:absolute;right:8px;top:8px;background:var(--ink);color:var(--paper);font-weight:700;font-size:14px;padding:8px 12px;border-radius:10px}
+.stage{flex:1 1 auto;min-height:120px;border:2px dashed var(--line);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;text-align:center;color:var(--muted);font-weight:600}
+.stage svg{width:64px;height:64px;color:var(--a)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* výhra */
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall linear both}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.crown{font-family:var(--display);font-weight:800;font-size:64px;line-height:1;color:var(--kres);overflow-wrap:anywhere}
+
+@media (prefers-reduced-motion:reduce){
+  .fan span,.sticker{animation:none}
+  .card .inner,.track i,.card{transition:none}
+  .confetti{display:none}
+}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const WORDS = {
+  kres: {
+    3: ["dom","slnko","strom","auto","mačka","kvet","ryba","lopta","hodiny","okuliare","bicykel","dáždnik","jablko","kľúč","loď","hviezda","srdce","stolička","kniha","vlak","sviečka","mesiac","pes","hríb","topánka","snehuliak","čiapka","banán","motýľ","lampa"],
+    4: ["maják","rebrík","kaktus","helikoptéra","chobotnica","veterný mlyn","strašiak","hrad","ponorka","klokan","gitara","stan","sopka","robot","vodopád","kolotoč","pavučina","raketa","kotva","ťava","vysávač","semafor","kráľovská koruna","tučniak","lyžiar","dúha","kladivo","zubná kefka","pirát","ježko"],
+    5: ["zemetrasenie","nesmrteľnosť","hladomor","rozvod","tieň","ozvena","zápcha na ceste","víchrica","budúcnosť","sen","nuda","výpredaj","elektrina","sťahovanie","gravitácia","internet","prekvapenie","ticho","korupcia","dedičstvo","ranné vstávanie","diéta","jackpot","pamäť","nádcha","rýchlosť","žiarlivosť","pondelok","hluk","tajomstvo"]
+  },
+  opis: {
+    3: ["chladnička","škola","zubár","pizza","futbal","leto","telefón","posteľ","zmrzlina","autobus","učiteľ","mlieko","sneh","narodeniny","kino","polievka","hasič","more","vankúš","raňajky","obchod","lekár","čokoláda","zrkadlo","dážď","kuchár","vlasy","prázdniny","záhrada","mydlo"],
+    4: ["sused","výťah","pokuta","recept","víkend","tetovanie","dôchodca","heslo","krstná mama","účtenka","batožina","svedok","brigáda","nájomné","pohovor","kompas","záruka","čašník","prestávka","lavína","zvyk","klebeta","predpoveď počasia","sprepitné","múzeum","vodičský preukaz","konkurz","rozvrh","prezývka","reklamácia"],
+    5: ["nostalgia","inflácia","svedomie","kompromis","irónia","byrokracia","predsudok","intuícia","demokracia","trpezlivosť","alibi","paradox","závisť","charizma","ilúzia","tradícia","zodpovednosť","metafora","osud","improvizácia","dôvera","pokrytectvo","kariéra","nezávislosť","inšpirácia","rutina","optimizmus","povera","kompliment","súcit"]
+  },
+  panto: {
+    3: ["spánok","plávanie","tanec","opica","varenie","plač","fotograf","šoférovanie","vták","tlieskanie","rybár","zima","smiech","písanie","beh","kýchanie","mačka","boxer","zívanie","futbalista","telefonovanie","česanie","bicyklovanie","čítanie","jedenie","spev","had","žaba","sprchovanie","gitarista"],
+    4: ["žehlenie","dirigent","lyžovanie","vešanie bielizne","kúzelník","povrazolezec","čašník","maľovanie steny","kosenie trávy","zubár","robot","stopovanie","vzpierač","tenis","holenie","výmena žiarovky","hasič","surfovanie","kovboj","balenie darčeka","venčenie psa","krotiteľ levov","pečenie palaciniek","golf","selfie","šerm","žonglér","horolezec","baletka","strašidlo"],
+    5: ["námesačník","hypnotizér","bábkar","sochár","bruchovravec","parašutista","archeológ","kaskadér","pyrotechnik","nespavosť","zimomriavky","štikútka","klaustrofóbia","beztiaž","tlmočník","akupunktúra","závrat","kominár","šepkár","krasokorčuliar","gajdoš","zaseknutý výťah","chytanie komára v noci","zmeškaný autobus","prvé rande","výmena pneumatiky","zlodej v múzeu","krájanie cibule","sťahovanie klavíra","spev v sprche"]
+  }
+};
+const ACTS = {
+  kres:  {name:"Kreslenie", rule:"Kresli prstom na telefón. Žiadne písmená ani čísla a nehovor.",
+          icon:'<path d="M6 42l3-11L33 7l8 8-24 24-11 3z"/><path d="M28 12l8 8"/>'},
+  opis:  {name:"Opis", rule:"Opíš slovo vlastnými slovami. Nepovedz ho, ani slovo s rovnakým koreňom.",
+          icon:'<path d="M6 10h36v22H22l-10 8v-8H6z"/><path d="M15 18h18M15 24h11"/>'},
+  panto: {name:"Pantomíma", rule:"Ukazuj telom. Žiadne slová ani zvuky.",
+          icon:'<circle cx="24" cy="9" r="5"/><path d="M24 14v16M8 14l16 8 16-12M24 30l-9 13M24 30l9 13"/>'}
+};
+const LEVELS = {3:"ľahké", 4:"stredné", 5:"ťažké"};
+const TEAM_COLORS = ["#ffc83d","#ff7362","#3ddbb4","#b59cff","#5ec8ff","#b9e24a"];
+const KEY = "sarady-v2", TARGET = 40, SECS = 60, MAX_TEAMS = 6, OPEN_CHANCE = .10;
+
+let S = {screen:"setup", teams:[{name:"Tím 1",score:0},{name:"Tím 2",score:0}],
+         cur:0, act:"kres", open:false, options:[], chosen:null, endAt:null, used:[], bag:[], last:"", winner:null};
+let ticker = null, audio = null, wordShown = true, confirmNew = false, spin = false, spinTimer = null;
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tn = i => (S.teams[i].name || "").trim() || ("Tím " + (i+1));
+const pl = p => p + (p === 5 ? " bodov" : " body");
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function rand(a){ return a[Math.floor(Math.random()*a.length)]; }
+
+function drawWord(act, lvl){
+  let pool = WORDS[act][lvl].filter(w => !S.used.includes(act+lvl+w));
+  if(!pool.length){ S.used = S.used.filter(u => !u.startsWith(act+lvl)); pool = WORDS[act][lvl]; }
+  const w = rand(pool); S.used.push(act+lvl+w); return w;
+}
+function newTurn(){
+  // disciplíny: každá príde na rad raz za tri kolá; kolo pre všetkých padne náhodne, nikdy dvakrát po sebe
+  if(!S.bag.length) S.bag = ["kres","opis","panto"].sort(() => Math.random()-.5);
+  S.act = S.bag.pop();
+  S.open = !S.open && Math.random() < OPEN_CHANCE;
+  S.options = [3,4,5].map(p => ({p, w:drawWord(S.act,p)}));
+  S.chosen = null; S.swapped = false; S.endAt = null; S.screen = "ready"; spin = true;
+}
+function beep(freq, ms){
+  if(!audio) return;
+  try{
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = freq; o.type = "square"; g.gain.value = .12;
+    o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + ms/1000);
+  }catch(e){}
+}
+function initAudio(){ try{ audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); }catch(e){} }
+
+/* ---------- časti obrazoviek ---------- */
+function board(){
+  return '<div class="board">' + S.teams.map((t,i) =>
+    `<div class="lane ${i===S.cur && S.screen!=="win" ? "on" : ""}"><span class="name">${esc(tn(i))}</span>
+      <div class="track"><i style="width:${Math.min(100,t.score/TARGET*100)}%;background:${TEAM_COLORS[i]}"></i></div>
+      <span class="pts">${t.score}</span></div>`).join("") + "</div>";
+}
+function actIcon(a){ return `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ACTS[a].icon}</svg>`; }
+function reelInner(act, done){
+  const a = ACTS[act];
+  return `${actIcon(act)}<span class="display">${a.name}</span>
+    <p>${done ? a.rule : "Losujem…"}</p>
+    ${done ? (S.open ? '<span class="sticker">Pre všetkých!</span>' : '<span class="sticker solo">Háda len váš tím</span>') : ""}`;
+}
+
+const VIEWS = {
+  setup(){
+    return `<div class="hero"><div class="fan" aria-hidden="true"><span>3</span><span>4</span><span>5</span></div>
+        <h1>Šarády<br>do <em>${TARGET}</em></h1>
+        <p class="muted">Kreslenie, opis a pantomíma. Vyber si zakrytú kartu za 3, 4 alebo 5 bodov. Čím viac bodov, tým ťažšie slovo. Na každé je ${SECS} sekúnd.</p></div>
+      <div class="stack"><p class="eyebrow">Tímy</p>
+        ${S.teams.map((t,i)=>`<div class="field"><span class="dot" style="background:${TEAM_COLORS[i]}"></span>
+          <input id="team${i}" data-i="${i}" maxlength="18" value="${esc(t.name)}" placeholder="Tím ${i+1}" aria-label="Názov tímu ${i+1}" autocomplete="off">
+          ${S.teams.length>2?`<button class="rm" data-act="rm" data-v="${i}" aria-label="Odobrať tím ${i+1}">×</button>`:""}</div>`).join("")}
+        ${S.teams.length<MAX_TEAMS?`<button class="add" data-act="add"><b>+</b>Pridať ďalší tím</button>`:""}
+      </div>
+      <div class="grow"></div>
+      <button class="btn a" style="--a:var(--kres)" data-act="start">Začať hru</button>`;
+  },
+  ready(){
+    return `${S.last?`<p class="note">${esc(S.last)}</p>`:""}
+      ${board()}
+      <div class="grow"></div>
+      <div class="stack"><p class="eyebrow">Predvádza</p>
+        <div class="who"><span class="dot" style="background:${TEAM_COLORS[S.cur]}"></span><h2>${esc(tn(S.cur))}</h2></div></div>
+      <div class="reel" id="reel">${reelInner(S.act, !spin)}</div>
+      <p class="muted" id="hint">${S.open
+        ? "Hádajú všetky tímy naraz. Body získa ten, kto uhádne prvý."
+        : "Podaj telefón hráčovi, ktorý predvádza. Slovo smie vidieť iba on."}</p>
+      <button class="btn" id="toPick" data-act="show" ${spin?"disabled":""}>Vybrať kartu</button>
+      <button class="link" data-act="new">${confirmNew?"Naozaj ukončiť? Ťukni znova":"Ukončiť a začať novú hru"}</button>`;
+  },
+  pick(){
+    const a = ACTS[S.act], done = S.chosen !== null;
+    return `<div class="stack"><p class="eyebrow">${a.name} · ${esc(tn(S.cur))}${S.open?" · pre všetkých":""}</p>
+        <h2 id="pickTitle">${done?"Tvoje slovo":"Vyber si kartu"}</h2>
+        <p class="muted" id="pickSub">${done?a.rule:"Slovo uvidíš až po výbere a výber sa nedá vrátiť."}</p></div>
+      <div class="cards">${S.options.map((o,i)=>`<button class="card ${done?(i===S.chosen?"flipped":"dim"):""}" data-act="choose" data-v="${i}" aria-label="Karta za ${pl(o.p)}, ${LEVELS[o.p]}">
+        <span class="inner"><span class="face back"><span class="num">${o.p}</span>
+          <span class="lab"><b>${o.p===5?"bodov":"body"}</b><span class="pips">${[3,4,5].map(x=>`<i class="${x<=o.p?"f":""}"></i>`).join("")}</span><span>${LEVELS[o.p]}</span></span>
+          <span class="q">?</span></span>
+        <span class="face front">${done&&i===S.chosen?esc(o.w):""}</span></span></button>`).join("")}</div>
+      <div class="grow"></div>
+      <button class="btn a" id="goBtn" data-act="go" ${done?"":"hidden"}>Spustiť čas</button>
+      <button class="link" id="swapBtn" data-act="swap" ${done?"":"hidden"}>Nepoznám to slovo, zmeniť ho</button>`;
+  },
+  play(){
+    const a = ACTS[S.act], o = S.options[S.chosen];
+    const secret = wordShown
+      ? `<button class="secret" data-act="toggle" aria-label="Skryť slovo">${esc(o.w)}</button>`
+      : `<button class="secret hidden" data-act="toggle">Slovo je skryté. Ťukni a ukáže sa.</button>`;
+    const result = S.open
+      ? `<p class="eyebrow">Kto uhádol? +${pl(o.p)}</p>
+         <div class="two">${S.teams.map((t,i)=>`<button class="btn sm" style="background:${TEAM_COLORS[i]}" data-act="hit" data-v="${i}">${esc(tn(i))}</button>`).join("")}
+         <button class="btn sm" style="${S.teams.length%2?"":"grid-column:1/-1"}" data-act="miss">Nikto</button></div>`
+      : `<div class="two"><button class="btn no" data-act="miss">Neuhádli</button><button class="btn yes" data-act="hit" data-v="${S.cur}">Uhádli +${o.p}</button></div>`;
+    return `<div class="top"><div class="ring" id="ring"><svg viewBox="0 0 86 86"><circle class="bgc" cx="43" cy="43" r="36"/><circle class="fg" id="fg" cx="43" cy="43" r="36" stroke-dasharray="226.2" stroke-dashoffset="0"/></svg><b id="timer">${SECS}</b></div>
+        <div class="stack" style="gap:4px;min-width:0"><p class="eyebrow">${a.name} · ${pl(o.p)}</p><h2>${S.open?"Hádajú všetci":esc(tn(S.cur))}</h2></div></div>
+      ${secret}
+      ${S.act==="kres" ? `<div class="canvasWrap"><canvas id="cv" aria-label="Plátno na kreslenie"></canvas><button class="wipe" data-act="wipe">Zmazať</button></div>`
+                       : `<div class="stage">${actIcon(S.act)}<span>${a.rule}</span></div>`}
+      ${result}`;
+  },
+  win(){
+    return `<div class="confetti" id="confetti" aria-hidden="true"></div>
+      <div class="grow"></div><div class="stack"><p class="eyebrow">Koniec hry · víťaz</p><p class="crown">${esc(tn(S.winner))}</p>
+      <p class="muted">${esc(S.last)}</p></div>${board()}<div class="grow"></div>
+      <button class="btn a" style="--a:var(--kres)" data-act="again">Hrať znova</button>
+      <button class="link" data-act="tosetup">Zmeniť tímy</button>`;
+  }
+};
+
+function render(){
+  clearInterval(ticker); ticker = null; clearTimeout(spinTimer); spinTimer = null;
+  app.style.setProperty("--a", S.screen === "setup" || S.screen === "win" ? "var(--kres)" : `var(--${S.act})`);
+  app.innerHTML = VIEWS[S.screen]();
+  app.scrollTop = 0;
+  if(S.screen === "ready" && spin) runSpin();
+  if(S.screen === "play"){
+    if(S.act === "kres") setupCanvas();
+    tick(); ticker = setInterval(tick, 200);
+  }
+  if(S.screen === "win") confetti();
+  save();
+}
+
+/* losovanie: karta chvíľu prebieha disciplíny a potom zastane na vylosovanej */
+function fanfare(){ [660,880,1175].forEach((f,i) => setTimeout(() => beep(f, i===2 ? 320 : 130), i*150)); }
+function runSpin(){
+  const reel = document.getElementById("reel"), keys = Object.keys(ACTS);
+  const land = () => {
+    clearTimeout(spinTimer); spinTimer = null; spin = false;
+    reel.style.removeProperty("--a");
+    reel.innerHTML = reelInner(S.act, true);
+    document.getElementById("toPick").disabled = false;
+    if(S.open) fanfare();   // zvuk zaznie iba pri kole pre všetkých
+  };
+  if(reduced()) return land();
+  // pokojné striedanie: každá disciplína ostane chvíľu stáť a ku koncu sa spomaľuje
+  let n = keys.indexOf(S.act) + 2, left = 4, delay = 270;
+  const step = () => {
+    if(!left--) return land();
+    const k = keys[n++ % 3];
+    reel.style.setProperty("--a", `var(--${k})`); reel.innerHTML = reelInner(k, false);
+    spinTimer = setTimeout(step, delay); delay += 40;
+  };
+  step();
+}
+
+let lastSec = null;
+function tick(){
+  const left = Math.max(0, (S.endAt - Date.now())/1000), sec = Math.ceil(left);
+  const t = document.getElementById("timer"); if(!t) return;
+  t.textContent = left > 0 ? sec : "0";
+  document.getElementById("ring").classList.toggle("low", left <= 10);
+  document.getElementById("fg").style.strokeDashoffset = 226.2 * (1 - left / SECS);
+  if(sec !== lastSec){
+    if(left <= 0 && lastSec !== null) beep(440,700);
+    else if(sec <= 5 && lastSec !== null) beep(880,90);
+    lastSec = sec;
+  }
+  if(left <= 0){ clearInterval(ticker); ticker = null; }
+}
+
+function confetti(){
+  const box = document.getElementById("confetti"); if(!box || reduced()) return;
+  let h = "";
+  for(let i=0;i<36;i++) h += `<i style="left:${Math.random()*100}%;background:${rand(TEAM_COLORS)};animation-duration:${2.2+Math.random()*2.2}s;animation-delay:${Math.random()*1.2}s"></i>`;
+  box.innerHTML = h;
+}
+
+/* ---------- kreslenie ---------- */
+let strokes = [];
+function setupCanvas(){
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  const fit = () => {
+    const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    cv.width = r.width*d; cv.height = r.height*d;
+    ctx.setTransform(d,0,0,d,0,0); ctx.lineWidth = 4; ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = "#1a1230";
+    for(const s of strokes){ ctx.beginPath(); s.forEach((p,i) => i ? ctx.lineTo(p[0],p[1]) : ctx.moveTo(p[0],p[1])); if(s.length===1) ctx.lineTo(s[0][0]+.1,s[0][1]); ctx.stroke(); }
+  };
+  fit(); cv._fit = fit;
+  let cur = null;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; };
+  cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = [pos(e)]; strokes.push(cur);
+    ctx.beginPath(); ctx.moveTo(...cur[0]); ctx.lineTo(cur[0][0]+.1, cur[0][1]); ctx.stroke(); };
+  cv.onpointermove = e => { if(!cur) return; const a = cur[cur.length-1], p = pos(e); cur.push(p);
+    ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(p[0],p[1]); ctx.stroke(); };
+  cv.onpointerup = cv.onpointercancel = () => { cur = null; };
+}
+addEventListener("resize", () => { const cv = document.getElementById("cv"); if(cv && cv._fit) cv._fit(); });
+
+/* ---------- akcie ---------- */
+function finish(idx){
+  const o = S.options[S.chosen], hit = idx !== null;
+  if(hit) S.teams[idx].score += o.p;
+  S.last = hit ? `„${o.w}“ uhádol ${tn(idx)}, +${pl(o.p)}.` : `„${o.w}“ nikto neuhádol.`;
+  S.endAt = null; strokes = [];
+  if(hit && S.teams[idx].score >= TARGET){ S.winner = idx; S.screen = "win"; S.last = `Posledné slovo: „${o.w}“ za ${pl(o.p)}.`; }
+  else { S.cur = (S.cur+1) % S.teams.length; newTurn(); }
+}
+// akcia vráti true, ak si obrazovku upravila sama a netreba ju kresliť nanovo
+const ACTIONS = {
+  add(){ if(S.teams.length < MAX_TEAMS) S.teams.push({name:"Tím " + (S.teams.length+1), score:0}); },
+  rm(v){ if(S.teams.length > 2) S.teams.splice(+v,1); },
+  start(){ initAudio(); S.teams.forEach(t => t.score = 0); S.cur = 0; S.used = []; S.bag = []; S.last = ""; S.open = true; S.winner = null; newTurn(); },
+  show(){ if(spin) return true; S.screen = "pick"; },
+  choose(v){
+    if(S.chosen !== null) return true;
+    S.chosen = +v; wordShown = true; strokes = [];
+    // otočenie karty prebehne na existujúcich prvkoch, aby bolo vidno animáciu
+    app.querySelectorAll(".card").forEach((c,i) => {
+      if(i === S.chosen){ c.querySelector(".front").textContent = S.options[i].w; c.classList.add("flipped"); }
+      else c.classList.add("dim");
+    });
+    document.getElementById("pickTitle").textContent = "Tvoje slovo";
+    document.getElementById("pickSub").textContent = ACTS[S.act].rule;
+    document.getElementById("goBtn").hidden = false;
+    document.getElementById("swapBtn").hidden = false;
+    save(); return true;
+  },
+  swap(){
+    // iné slovo za rovnaký počet bodov, bez obmedzenia
+    if(S.chosen === null) return true;
+    const o = S.options[S.chosen]; o.w = drawWord(S.act, o.p);
+  },
+  go(){
+    initAudio();
+    S.endAt = Date.now() + SECS*1000; lastSec = null; S.screen = "play";
+    if(S.act === "kres") wordShown = false;   // pri kreslení sa hádajúci pozerajú na displej
+  },
+  toggle(){ wordShown = !wordShown; },
+  wipe(){ strokes = []; },
+  hit(v){ finish(+v); },
+  miss(){ finish(null); },
+  new(){ if(!confirmNew){ confirmNew = true; return; } confirmNew = false; S.screen = "setup"; },
+  again(){ ACTIONS.start(); },
+  tosetup(){ S.screen = "setup"; }
+};
+app.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if(!b || b.disabled) return;
+  const act = b.dataset.act;
+  if(act !== "new") confirmNew = false;
+  if(!ACTIONS[act](b.dataset.v)) render();
+});
+app.addEventListener("input", e => {
+  const i = e.target.dataset.i; if(i === undefined) return;
+  S.teams[i].name = e.target.value; save();
+});
+
+function start(data){
+  let saved = data && data.screen ? data : null;
+  if(!saved){ try{ saved = JSON.parse(localStorage.getItem(KEY)); }catch(e){} }
+  if(saved && saved.screen && VIEWS[saved.screen] && Array.isArray(saved.teams) && saved.teams.length >= 2) S = Object.assign(S, saved);
+  else {
+    // staršia verzia hry: prenesú sa aspoň názvy tímov
+    try{ const old = JSON.parse(localStorage.getItem("sarady-v1"));
+      if(old && Array.isArray(old.names)) S.teams = old.names.slice(0, old.n || 2).map(n => ({name:n, score:0})); }catch(e){}
+  }
+  if(S.screen === "play" && (S.chosen === null || !S.endAt)) S.screen = "pick";
+  if(S.screen === "win" && S.winner === null) S.screen = "setup";
+  spin = false;
+  render();
+}
+// offline režim pre appku pridanú na plochu; kde to prehliadač nedovolí, hra beží ďalej bez neho
+if("serviceWorker" in navigator && location.protocol === "https:"){ try{ navigator.serviceWorker.register("sw.js").catch(() => {}); }catch(e){} }
+const hot = window.claude && window.claude.hot;
+if(hot && hot.snapshot) hot.snapshot(() => S);
+if(hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+</script>
+</body>
+</html>
