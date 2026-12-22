@@ -192,24 +192,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 </head>
 <body>
 <main id="app"></main>
+<script src="words.js"></script>
 <script>
-const WORDS = {
-  kres: {
-    3: ["dom","slnko","strom","auto","mačka","kvet","ryba","lopta","hodiny","okuliare","bicykel","dáždnik","jablko","kľúč","loď","hviezda","srdce","stolička","kniha","vlak","sviečka","mesiac","pes","hríb","topánka","snehuliak","čiapka","banán","motýľ","lampa"],
-    4: ["maják","rebrík","kaktus","helikoptéra","chobotnica","veterný mlyn","strašiak","hrad","ponorka","klokan","gitara","stan","sopka","robot","vodopád","kolotoč","pavučina","raketa","kotva","ťava","vysávač","semafor","kráľovská koruna","tučniak","lyžiar","dúha","kladivo","zubná kefka","pirát","ježko"],
-    5: ["zemetrasenie","nesmrteľnosť","hladomor","rozvod","tieň","ozvena","zápcha na ceste","víchrica","budúcnosť","sen","nuda","výpredaj","elektrina","sťahovanie","gravitácia","internet","prekvapenie","ticho","korupcia","dedičstvo","ranné vstávanie","diéta","jackpot","pamäť","nádcha","rýchlosť","žiarlivosť","pondelok","hluk","tajomstvo"]
-  },
-  opis: {
-    3: ["chladnička","škola","zubár","pizza","futbal","leto","telefón","posteľ","zmrzlina","autobus","učiteľ","mlieko","sneh","narodeniny","kino","polievka","hasič","more","vankúš","raňajky","obchod","lekár","čokoláda","zrkadlo","dážď","kuchár","vlasy","prázdniny","záhrada","mydlo"],
-    4: ["sused","výťah","pokuta","recept","víkend","tetovanie","dôchodca","heslo","krstná mama","účtenka","batožina","svedok","brigáda","nájomné","pohovor","kompas","záruka","čašník","prestávka","lavína","zvyk","klebeta","predpoveď počasia","sprepitné","múzeum","vodičský preukaz","konkurz","rozvrh","prezývka","reklamácia"],
-    5: ["nostalgia","inflácia","svedomie","kompromis","irónia","byrokracia","predsudok","intuícia","demokracia","trpezlivosť","alibi","paradox","závisť","charizma","ilúzia","tradícia","zodpovednosť","metafora","osud","improvizácia","dôvera","pokrytectvo","kariéra","nezávislosť","inšpirácia","rutina","optimizmus","povera","kompliment","súcit"]
-  },
-  panto: {
-    3: ["spánok","plávanie","tanec","opica","varenie","plač","fotograf","šoférovanie","vták","tlieskanie","rybár","zima","smiech","písanie","beh","kýchanie","mačka","boxer","zívanie","futbalista","telefonovanie","česanie","bicyklovanie","čítanie","jedenie","spev","had","žaba","sprchovanie","gitarista"],
-    4: ["žehlenie","dirigent","lyžovanie","vešanie bielizne","kúzelník","povrazolezec","čašník","maľovanie steny","kosenie trávy","zubár","robot","stopovanie","vzpierač","tenis","holenie","výmena žiarovky","hasič","surfovanie","kovboj","balenie darčeka","venčenie psa","krotiteľ levov","pečenie palaciniek","golf","selfie","šerm","žonglér","horolezec","baletka","strašidlo"],
-    5: ["námesačník","hypnotizér","bábkar","sochár","bruchovravec","parašutista","archeológ","kaskadér","pyrotechnik","nespavosť","zimomriavky","štikútka","klaustrofóbia","beztiaž","tlmočník","akupunktúra","závrat","kominár","šepkár","krasokorčuliar","gajdoš","zaseknutý výťah","chytanie komára v noci","zmeškaný autobus","prvé rande","výmena pneumatiky","zlodej v múzeu","krájanie cibule","sťahovanie klavíra","spev v sprche"]
-  }
-};
 const ACTS = {
   kres:  {name:"Kreslenie", rule:"Kresli prstom na telefón. Žiadne písmená ani čísla a nehovor.",
           icon:'<path d="M6 42l3-11L33 7l8 8-24 24-11 3z"/><path d="M28 12l8 8"/>'},
@@ -234,10 +218,35 @@ const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 function rand(a){ return a[Math.floor(Math.random()*a.length)]; }
 
+/* ---------- slovník (words.js) ---------- */
+const B = WORDBANK, one = w => !w.includes(" ");
+const split = a => ({one:a.filter(one), more:a.filter(w => !one(w))});
+const WHO_ALL = ["m","f","n"].flatMap(g => B.WHO[g].map(w => ({w, g})));
+// ručne vybrané slová podľa bodov a aktivity
+function hand(act, lvl){
+  if(lvl === 3) return B.L3;
+  if(lvl === 4) return act === "opis" ? B.L4.concat(B.L4_OPIS) : B.L4;
+  return act === "panto" ? B.L5 : B.L5.concat(B.L5_ABS);
+}
+const HAND = {};
+for(const a of ["kres","opis","panto"]) for(const l of [3,4,5]) HAND[a+l] = split(hand(a,l));
+function candidate(act, lvl){
+  const h = HAND[act+lvl], r = Math.random();
+  if(lvl === 3) return rand(h.one);
+  if(lvl === 4){            // najčastejšie jedno slovo, inak dvojslovné spojenie
+    if(r < .60) return rand(h.one);
+    if(r < .75) return rand(h.more);
+    const p = rand(WHO_ALL); return B.adjFor(rand(B.ADJ), p.g) + " " + p.w;
+  }
+  if(r < .65) return rand(h.one);   // 5 bodov: väčšinou jedno zložité slovo
+  if(r < .85) return rand(h.more);
+  return rand(WHO_ALL).w + " " + rand(B.WHERE);
+}
 function drawWord(act, lvl){
-  let pool = WORDS[act][lvl].filter(w => !S.used.includes(act+lvl+w));
-  if(!pool.length){ S.used = S.used.filter(u => !u.startsWith(act+lvl)); pool = WORDS[act][lvl]; }
-  const w = rand(pool); S.used.push(act+lvl+w); return w;
+  let w = candidate(act, lvl);
+  for(let i = 0; i < 30 && S.used.includes(w); i++) w = candidate(act, lvl);
+  S.used.push(w); if(S.used.length > 1500) S.used = S.used.slice(-1000);
+  return w;
 }
 function newTurn(){
   // kolo pre všetkých padne náhodne, nikdy dvakrát po sebe
