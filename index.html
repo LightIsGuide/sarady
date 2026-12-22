@@ -123,6 +123,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--text);outline-o
 .sticker{position:absolute;right:-8px;top:-14px;background:var(--all);color:var(--ink);border:3px solid var(--ink);border-radius:12px;
   font-family:var(--display);font-weight:800;font-size:18px;padding:7px 12px;transform:rotate(6deg);box-shadow:0 4px 0 var(--deep);animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
 .sticker.solo{background:var(--paper)}
+.reel p{max-width:calc(100% - 60px)}
+.reroll{position:absolute;right:14px;bottom:14px;width:52px;height:52px;border-radius:50%;background:var(--paper);color:var(--ink);
+  border:3px solid var(--ink);box-shadow:0 4px 0 rgba(26,18,48,.45);display:grid;place-items:center}
+.reroll:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(26,18,48,.45)}
+.reel .reroll svg{width:26px;height:26px}
 @keyframes pop{from{transform:rotate(-14deg) scale(.2)}to{transform:rotate(6deg) scale(1)}}
 .who{display:flex;align-items:center;gap:10px}
 .who .dot{width:22px;height:22px}
@@ -263,7 +268,8 @@ function reelInner(act, done){
   const a = ACTS[act];
   return `${actIcon(act)}<span class="display">${a.name}</span>
     <p>${done ? a.rule : "Losujem…"}</p>
-    ${done ? (S.open ? '<span class="sticker">Pre všetkých!</span>' : '<span class="sticker solo">Háda len váš tím</span>') : ""}`;
+    ${done ? (S.open ? '<span class="sticker">Pre všetkých!</span>' : '<span class="sticker solo">Háda len váš tím</span>') : ""}
+    ${done ? `<button class="reroll" data-act="reroll" aria-label="Zmeniť aktivitu" title="Zmeniť aktivitu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.3L20 15.5"/><path d="M20 20v-4.5h-4.5"/></svg></button>` : ""}`;
 }
 
 const VIEWS = {
@@ -428,6 +434,13 @@ const ACTIONS = {
   rm(v){ if(S.teams.length > 2) S.teams.splice(+v,1); },
   start(){ initAudio(); S.teams.forEach(t => t.score = 0); S.cur = 0; S.used = []; S.bag = []; S.last = ""; S.open = true; S.winner = null; newTurn(); },
   show(){ if(spin) return true; S.screen = "pick"; },
+  reroll(){
+    // hráč nechce túto aktivitu: vylosuje sa jedna zo zvyšných dvoch, každá s polovičnou šancou
+    if(spin) return true;
+    S.act = rand(Object.keys(ACTS).filter(k => k !== S.act));
+    S.options = [3,4,5].map(p => ({p, w:drawWord(S.act,p)}));
+    spin = true;
+  },
   choose(v){
     if(S.chosen !== null) return true;
     S.chosen = +v; wordShown = true; strokes = [];
