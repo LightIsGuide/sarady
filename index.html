@@ -235,9 +235,8 @@ function drawWord(act, lvl){
   const w = rand(pool); S.used.push(act+lvl+w); return w;
 }
 function newTurn(){
-  // disciplíny: každá príde na rad raz za tri kolá; kolo pre všetkých padne náhodne, nikdy dvakrát po sebe
-  if(!S.bag.length) S.bag = ["kres","opis","panto"].sort(() => Math.random()-.5);
-  S.act = S.bag.pop();
+  // kolo pre všetkých padne náhodne, nikdy dvakrát po sebe
+  S.act = rand(["kres","opis","panto"]);   // každé kolo nezávisle, 1/3 pre každú disciplínu
   S.open = !S.open && Math.random() < OPEN_CHANCE;
   S.options = [3,4,5].map(p => ({p, w:drawWord(S.act,p)}));
   S.chosen = null; S.swapped = false; S.endAt = null; S.screen = "ready"; spin = true;
